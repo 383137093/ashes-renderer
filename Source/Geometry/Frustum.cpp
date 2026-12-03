@@ -46,7 +46,7 @@ static bool IsAxisAlignedBoxBehindOfPlane(
     // signed distance from center point to plane.
     float s = box.center.Dot(plane.Head<3>()) + plane.W();
 
-    // if the center point of the box is a distance of e or more behind the
+    // if the center point of the box is a distance of r or more behind the
     // plane (in which case s is negative since it is behind the plane),
     // then the box is completely in the negative half space of the plane.
     return s + r <= 0.0f;

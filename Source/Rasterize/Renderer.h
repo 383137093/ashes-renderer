@@ -180,7 +180,6 @@ private:
         ThreadPool*           thread_pool;       // thread pool
         int                   num_threads;       // number of required threads
         Geom::Frustum         frustum;           // world space view frustum
-        Matrix4f              inv_projection;    // inverse projection
         Matrix4f              viewport;          // viewport transformation
         std::uint8_t          antialias;         // antialiasing mode
         bool                  backface_culling;  // enable backface culling?

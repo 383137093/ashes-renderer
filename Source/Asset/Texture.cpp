@@ -284,8 +284,8 @@ static constexpr int kLodRecipPrecision = 1000;
 
 // precomputed convert table: 
 // from decimal part of pixel magnification to decimal part of lod.
-// NOTE: global static is faster than local static, is it because thread-safe
-// initialization since C++11?
+// NOTE: global static is faster than local static, because local static needs
+// a thread-safe initialization guard on every access since C++11.
 static const auto kMagDecimalToLodDecimal = []() {
     std::array<float, kLodRecipPrecision> table;
     for (int i = 0; i < static_cast<int>(table.size()); ++i) {

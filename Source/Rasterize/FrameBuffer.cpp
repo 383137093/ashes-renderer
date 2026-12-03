@@ -177,7 +177,8 @@ void FrameBuffer::SwitchLockToColorData()
 bool FrameBuffer::DepthTest(int idx, float depth) const
 {
     // we use inverse depth, so bigger depth value is nearer.
-    // we use depth pass, so thread safe is not required.
+    // no lock is required: depth data is read-only in shading pass, and the
+    // unlocked read in depth pass is only a hint in WriteDepth.
     return depth >= depth_data_[idx];
 }
 

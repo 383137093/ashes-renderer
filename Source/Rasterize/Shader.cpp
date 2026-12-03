@@ -53,11 +53,13 @@ Vector4f ShaderVS_Skin(
     RenderVaryings& varyings)
 {
     Matrix4f skin_matrix = CalcSkinMatrix(uniforms.skin_matrices, vertex);
-    Matrix4f world = uniforms.world * skin_matrix;
-    Matrix4f world_inv_transpose = world.InverseTranspose();
-    varyings.position_w = TransformPoint(world, vertex.position);
-    varyings.normal_w = TransformVector(world_inv_transpose, vertex.normal);
-    varyings.tangent_w = TransformVector(world, vertex.tangent.Head<3>());
+    Matrix3f skin_matrix3x3 = skin_matrix.Reshaped<3, 3>();
+    Vector3f position_s = TransformPoint(skin_matrix, vertex.position);
+    Vector3f normal_s = skin_matrix3x3.InverseTranspose() * vertex.normal;
+    Vector3f tangent_s = skin_matrix3x3 * vertex.tangent.Head<3>();
+    varyings.position_w = TransformPoint(uniforms.world, position_s);
+    varyings.normal_w = TransformVector(uniforms.world_inv_transpose, normal_s);
+    varyings.tangent_w = TransformVector(uniforms.world, tangent_s);
     varyings.tangent_sign = vertex.tangent.W();
     varyings.texcoord = vertex.texcoord;
     return uniforms.frame->view_proj * varyings.position_w.Join(1.0f);

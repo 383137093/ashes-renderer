@@ -100,7 +100,6 @@ void Renderer::DepthPass()
     MeshPassRenderStates pass_states = {};
     pass_states.thread_pool = render_states_.thread_pool.get();
     pass_states.num_threads = render_states_.num_threads;
-    pass_states.inv_projection = render_states_.projection.Inverse();
     pass_states.viewport = render_states_.viewport;
     pass_states.antialias = render_states_.antialias;
     pass_states.backface_culling = render_states_.backface_culling;
@@ -158,7 +157,6 @@ void Renderer::ShadingPass()
     MeshPassRenderStates pass_states = {};
     pass_states.thread_pool = render_states_.thread_pool.get();
     pass_states.num_threads = render_states_.num_threads;
-    pass_states.inv_projection = render_states_.projection.Inverse();
     pass_states.viewport = render_states_.viewport;
     pass_states.antialias = render_states_.antialias;
     pass_states.backface_culling = render_states_.backface_culling;
@@ -341,6 +339,8 @@ void Renderer::DispatchMeshPass(
     assert(pass_states.tri_rasterizer != nullptr);
     assert(pass_states.frame_buffer != nullptr);
     
+    // std::atomic_int is neither copyable nor movable, so pending_tris can't be
+    // resized portably, thus it's constructed per pass instead of being reused.
     pass.pending_draw_call = 0;
     pass.pending_tris = std::vector<std::atomic_int>(pass.num_draw_calls);
 
@@ -667,19 +667,14 @@ bool Renderer::BackFaceCulling(
     if (draw_call.double_sided)
         return false;
 
-    Vector4f a = pass_states.inv_projection * clip_vertices[0];
-    Vector4f b = pass_states.inv_projection * clip_vertices[1];
-    Vector4f c = pass_states.inv_projection * clip_vertices[2];
-
-    // view space edge vector 
-    float ab_x = (b.X() / b.W()) - (a.X() / a.W());
-    float ab_y = (b.Y() / b.W()) - (a.Y() / a.W());
-    float ac_x = (c.X() / c.W()) - (a.X() / a.W());
-    float ac_y = (c.Y() / c.W()) - (a.Y() / a.W());
-
-    // component z of view space normal
-    const float normal_z = ab_x * ac_y - ab_y * ac_x;
-    return normal_z < 0.0f;
+    // (x, y, w) is the view space position scaled by projection, so it
+    // tells whether the triangle faces the eye, even across the w=0 plane.
+    constexpr auto kXYW = std::index_sequence<0, 1, 3>{};
+    const Vector3f a = clip_vertices[0].Coeffs(kXYW);
+    const Vector3f b = clip_vertices[1].Coeffs(kXYW);
+    const Vector3f c = clip_vertices[2].Coeffs(kXYW);
+    const Vector3f normal = (b - a).Cross(c - a);
+    return normal.Dot(a) < 0.0f;
 }
 
 int Renderer::HomogeneousSpaceClipping(
